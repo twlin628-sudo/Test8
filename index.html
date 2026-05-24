@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>謊言法庭</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0f0d18;color:#d0c8e8;font-family:'Georgia',serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 30% 40%,rgba(60,30,100,0.2),transparent 60%),radial-gradient(ellipse at 70% 70%,rgba(20,40,80,0.15),transparent 50%);pointer-events:none;}
+
+.screen{max-width:900px;margin:0 auto;padding:14px;position:relative;}
+
+/* Header */
+.header{text-align:center;padding:16px 0 10px;margin-bottom:14px;border-bottom:1px solid rgba(120,80,180,0.3);}
+.title{font-size:22px;color:#d0a8ff;letter-spacing:3px;font-style:italic;}
+.subtitle{font-size:10px;color:#604880;letter-spacing:4px;margin-top:4px;text-transform:uppercase;}
+
+/* Top bar */
+.topbar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.badge{background:rgba(20,12,40,0.9);border:1px solid rgba(100,60,160,0.4);border-radius:6px;padding:6px 14px;font-size:11px;color:#907ab0;letter-spacing:1px;}
+.badge span{color:#c090ff;font-size:16px;font-weight:bold;margin-left:6px;}
+.btn{padding:7px 18px;border-radius:6px;font-family:'Georgia',serif;font-size:12px;cursor:pointer;transition:all 0.2s;letter-spacing:1px;border:1px solid;}
+.btn-next{background:rgba(40,20,80,0.6);border-color:rgba(120,70,200,0.5);color:#b080ff;}
+.btn-next:hover{background:rgba(60,30,120,0.7);box-shadow:0 0 12px rgba(120,70,200,0.3);}
+.btn-reset{background:rgba(40,15,15,0.6);border-color:rgba(160,60,60,0.4);color:#e08080;}
+.btn-reset:hover{background:rgba(60,20,20,0.7);}
+
+/* Main layout */
+.main{display:grid;grid-template-columns:1fr 320px;gap:12px;}
+
+/* Witness panel */
+.panel{background:rgba(12,8,28,0.95);border:1px solid rgba(80,50,140,0.4);border-radius:10px;padding:14px;}
+.panel-title{font-size:10px;color:#806898;letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(80,50,140,0.25);}
+
+/* Witness card */
+.witness-card{background:rgba(8,5,18,0.9);border:1px solid rgba(60,40,100,0.35);border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;position:relative;}
+.witness-card:hover{border-color:rgba(120,80,200,0.5);}
+.witness-card.selected{border-color:rgba(150,100,240,0.7);background:rgba(40,20,80,0.4);}
+.witness-header{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.witness-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid rgba(80,50,130,0.4);background:rgba(20,12,40,0.8);flex-shrink:0;transition:all 0.3s;}
+.witness-avatar.truth{border-color:#60c890;background:rgba(20,60,40,0.5);box-shadow:0 0 10px rgba(60,180,100,0.3);}
+.witness-avatar.lie{border-color:#e06060;background:rgba(60,15,15,0.5);box-shadow:0 0 10px rgba(200,60,60,0.3);}
+.witness-avatar.unknown{border-color:rgba(80,60,120,0.4);}
+.witness-name{font-size:14px;color:#c0a8e0;letter-spacing:1px;}
+.witness-type{font-size:9px;color:#504060;letter-spacing:2px;margin-top:1px;}
+.witness-stmt{font-size:12px;color:#806898;line-height:1.6;font-style:italic;}
+.witness-stmt .kw-and{color:#6090e0;}
+.witness-stmt .kw-or{color:#e09040;}
+.witness-stmt .kw-not{color:#e06080;}
+.witness-stmt .kw-xor{color:#90e090;}
+.witness-stmt .kw-fixed{color:#c090ff;}
+
+/* Status indicator */
+.status-dot{width:10px;height:10px;border-radius:50%;margin-left:auto;flex-shrink:0;transition:all 0.3s;}
+.status-dot.truth{background:#60c890;box-shadow:0 0 6px rgba(60,180,100,0.6);}
+.status-dot.lie{background:#e06060;box-shadow:0 0 6px rgba(200,60,60,0.6);}
+.status-dot.unknown{background:rgba(80,60,120,0.4);}
+
+/* Right panel */
+.right-col{display:flex;flex-direction:column;gap:10px;}
+
+/* Question box */
+.question-box{background:rgba(12,8,28,0.95);border:1px solid rgba(120,80,180,0.4);border-radius:10px;padding:14px;}
+.q-label{font-size:9px;color:#806898;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;}
+.q-text{font-size:13px;color:#d0b8f0;line-height:1.6;font-style:italic;}
+.q-type-badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:20px;font-size:9px;letter-spacing:2px;text-transform:uppercase;}
+.qt-who{background:rgba(40,60,120,0.4);border:1px solid rgba(60,100,200,0.4);color:#80b0ff;}
+.qt-key{background:rgba(60,40,20,0.4);border:1px solid rgba(180,120,40,0.4);color:#e0b060;}
+.qt-count{background:rgba(40,60,40,0.4);border:1px solid rgba(60,160,80,0.4);color:#80e090;}
+.qt-exist{background:rgba(80,20,40,0.4);border:1px solid rgba(200,60,80,0.4);color:#ff8090;}
+
+/* Controls */
+.controls-box{background:rgba(12,8,28,0.95);border:1px solid rgba(80,50,140,0.4);border-radius:10px;padding:14px;}
+.ctrl-label{font-size:9px;color:#806898;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.toggle-name{font-size:13px;color:#c0a8e0;width:28px;letter-spacing:1px;}
+.toggle-btn{display:flex;gap:4px;}
+.t-btn{width:38px;height:28px;border-radius:4px;border:1px solid;font-size:11px;cursor:pointer;transition:all 0.15s;font-family:'Georgia',serif;}
+.t-btn.truth-btn{background:rgba(20,50,30,0.5);border-color:rgba(60,160,80,0.4);color:#60c890;}
+.t-btn.truth-btn.active{background:rgba(30,80,50,0.8);border-color:#60c890;box-shadow:0 0 8px rgba(60,180,100,0.4);}
+.t-btn.lie-btn{background:rgba(50,15,15,0.5);border-color:rgba(160,60,60,0.4);color:#e06060;}
+.t-btn.lie-btn.active{background:rgba(80,20,20,0.8);border-color:#e06060;box-shadow:0 0 8px rgba(200,60,60,0.4);}
+.t-btn.clear-btn{background:rgba(30,20,50,0.5);border-color:rgba(80,60,120,0.3);color:#605880;}
+.t-btn.clear-btn.active{background:rgba(50,35,80,0.7);border-color:rgba(120,90,180,0.5);}
+
+.conflict-tag{font-size:9px;color:#ff6060;margin-left:6px;animation:blink 0.8s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* Answer input */
+.answer-section{margin-top:10px;}
+.answer-input{width:100%;background:rgba(8,5,18,0.9);border:1px solid rgba(80,50,140,0.3);border-radius:6px;color:#c0a8e0;font-family:'Georgia',serif;font-size:12px;padding:8px 10px;outline:none;margin-bottom:8px;}
+.answer-input:focus{border-color:rgba(140,90,220,0.6);}
+.submit-btn{width:100%;padding:10px;background:rgba(40,20,80,0.6);border:1px solid rgba(120,70,200,0.5);border-radius:6px;color:#c090ff;font-family:'Georgia',serif;font-size:12px;cursor:pointer;letter-spacing:2px;transition:all 0.2s;}
+.submit-btn:hover{background:rgba(60,30,120,0.7);box-shadow:0 0 12px rgba(120,70,200,0.3);}
+
+/* Deduction helper */
+.deduct-box{background:rgba(12,8,28,0.95);border:1px solid rgba(80,50,140,0.4);border-radius:10px;padding:14px;}
+.deduct-entry{font-size:11px;color:#706088;padding:4px 0;border-bottom:1px solid rgba(60,40,100,0.2);line-height:1.5;}
+.deduct-entry.ok{color:#60c890;}
+.deduct-entry.bad{color:#e06060;}
+
+/* Msg */
+.msg{font-size:11px;padding:8px 12px;border-radius:6px;margin-top:8px;text-align:center;line-height:1.5;}
+.msg.ok{background:rgba(20,60,35,0.5);border:1px solid rgba(60,160,90,0.4);color:#70e0a0;}
+.msg.err{background:rgba(60,15,15,0.5);border:1px solid rgba(160,60,60,0.4);color:#ff8080;}
+.msg.info{background:rgba(30,15,60,0.5);border:1px solid rgba(100,60,180,0.3);color:#b090e0;}
+
+/* Win flash */
+.win-flash{display:none;position:fixed;inset:0;background:rgba(5,3,15,0.97);z-index:200;align-items:center;justify-content:center;flex-direction:column;text-align:center;}
+.win-flash.show{display:flex;}
+.win-icon{font-size:52px;margin-bottom:16px;}
+.win-title{font-size:22px;color:#c090ff;letter-spacing:3px;font-style:italic;margin-bottom:10px;}
+.win-sub{font-size:12px;color:#705888;line-height:2;margin-bottom:20px;}
+.win-btn{background:rgba(40,20,80,0.7);border:1px solid rgba(120,70,200,0.5);color:#c090ff;padding:11px 30px;border-radius:7px;cursor:pointer;font-family:'Georgia',serif;font-size:13px;letter-spacing:2px;}
+
+@media(max-width:640px){.main{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="header">
+    <div class="title">謊言法庭</div>
+    <div class="subtitle">Truth Court — Infinite Edition</div>
+  </div>
+
+  <div class="topbar">
+    <div class="badge">關卡 <span id="lv-num">1</span></div>
+    <div class="badge">難度 <span id="lv-diff">●○○○</span></div>
+    <div class="badge">已解 <span id="lv-solved">0</span></div>
+    <button class="btn btn-next" onclick="nextLevel()">下一關 ›</button>
+    <button class="btn btn-reset" onclick="resetMarks()">重置標記</button>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="panel-title">📋 證人陳述</div>
+      <div id="witnesses"></div>
+    </div>
+    <div class="right-col">
+      <div class="question-box">
+        <div class="q-label">法官提問</div>
+        <div class="q-text" id="q-text"></div>
+        <div id="q-badge"></div>
+      </div>
+      <div class="controls-box">
+        <div class="ctrl-label">標記推理</div>
+        <div id="toggles"></div>
+        <div class="answer-section" id="answer-section"></div>
+        <div id="ctrl-msg"></div>
+      </div>
+      <div class="deduct-box">
+        <div class="panel-title">🔍 推理驗證</div>
+        <div id="deduct-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="win-flash" id="win">
+  <div class="win-icon">⚖️</div>
+  <div class="win-title">裁決正確</div>
+  <div class="win-sub" id="win-sub"></div>
+  <button class="win-btn" onclick="nextLevel()">審理下一案 ›</button>
+</div>
+
+<script>
+// ─── Gate logic ──────────────────────────────────
+const GATE_FN = {
+  AND:  (a,b)=>a&b,
+  OR:   (a,b)=>(a|b)&1,
+  NOT:  (a)=>1-a,
+  XOR:  (a,b)=>a^b,
+  NAND: (a,b)=>1-(a&b),
+  NOR:  (a,b)=>1-((a|b)&1),
+};
+
+// ─── Statement templates ─────────────────────────
+function stmtHTML(gate, targets, selfVal) {
+  const [t1,t2] = targets;
+  switch(gate) {
+    case 'AND':  return `「只有當 <b class="kw-and">${t1} 與 ${t2} 都說真話</b>，我才說真話。」`;
+    case 'OR':   return `「只要 <b class="kw-or">${t1} 或 ${t2} 其中一人說真話</b>，我就說真話。」`;
+    case 'NOT':  return `「我說的<b class="kw-not">永遠與 ${t1} 相反</b>。」`;
+    case 'XOR':  return `「<b class="kw-xor">${t1} 與 ${t2} 的說法必須不同</b>，我才說真話。」`;
+    case 'NAND': return `「若 <b class="kw-and">${t1} 和 ${t2} 都說真話</b>，我反而說謊。」`;
+    case 'NOR':  return `「只有 <b class="kw-or">${t1} 與 ${t2} 都說謊</b>，我才說真話。」`;
+    case 'FIXED':return selfVal===1
+      ? `「<b class="kw-fixed">我今日必說真話。</b>」`
+      : `「<b class="kw-fixed">我今日一律沉默（說謊）。</b>」`;
+  }
+}
+
+// ─── Level generator ─────────────────────────────
+const NAMES = ['艾倫','博文','昌盛','德志','恩澤','芳華','廣義','惠敏'];
+const GATES_BY_DIFF = [
+  ['AND','OR','NOT'],
+  ['AND','OR','NOT','XOR'],
+  ['AND','OR','NOT','XOR','NAND','NOR'],
+  ['AND','OR','NOT','XOR','NAND','NOR'],
+];
+
+let state = {
+  level: 0, solved: 0,
+  witnesses: [], solution: [],
+  questionType: '', questionAnswer: null,
+  marks: [],
+};
+
+function rand(n){ return Math.floor(Math.random()*n); }
+function pick(arr){ return arr[rand(arr.length)]; }
+
+function generateLevel(lvNum) {
+  const diff = Math.min(3, Math.floor((lvNum-1)/3));
+  // Person count: 3 → 4 → 5 → 6
+  const nFixed = diff===0?2:diff===1?2:1;
+  const nTotal = [3,4,5,6][diff];
+  const gates = GATES_BY_DIFF[diff];
+  const names = NAMES.slice(0,nTotal);
+
+  // Step 1: assign random truth values
+  let solution = Array.from({length:nTotal},()=>rand(2));
+
+  // Step 2: build witness definitions
+  // First nFixed are FIXED inputs
+  let witnesses = [];
+  for(let i=0;i<nFixed;i++){
+    witnesses.push({name:names[i],gate:'FIXED',targets:[],val:solution[i]});
+  }
+
+  // Remaining: pick gate, pick targets from already-defined witnesses
+  // To guarantee solvability, targets must be from previously defined (acyclic first)
+  // For higher diff, allow one back-reference (shallow cycle) if consistent
+  for(let i=nFixed;i<nTotal;i++){
+    let gate = pick(gates);
+    let needed = gate==='NOT'?1:2;
+    // Pick targets from 0..i-1
+    let pool = Array.from({length:i},(_,j)=>j);
+    if(pool.length < needed){ gate='NOT'; needed=1; }
+    // Shuffle pool
+    for(let k=pool.length-1;k>0;k--){let j=rand(k+1);[pool[k],pool[j]]=[pool[j],pool[k]];}
+    let targets = pool.slice(0,needed);
+    // Compute expected val from solution
+    let expected;
+    if(gate==='NOT') expected=GATE_FN.NOT(solution[targets[0]]);
+    else expected=GATE_FN[gate](solution[targets[0]],solution[targets[1]]);
+    // If expected doesn't match solution[i], flip solution[i] to match
+    solution[i] = expected;
+    witnesses.push({name:names[i],gate,targets:targets.map(t=>names[t]),val:solution[i]});
+  }
+
+  // Step 3: pick question type based on diff
+  let qType, qAnswer;
+  const r = rand(diff===0?1:diff===1?2:3);
+  if(r===0){
+    // "Who are the liars?"
+    qType='who';
+    qAnswer = names.filter((_,i)=>solution[i]===0);
+    if(qAnswer.length===0) qAnswer=['（無人說謊）'];
+  } else if(r===1){
+    // "Is person X the key witness?" — find who flipping changes most
+    qType='key';
+    // Find the person whose flip changes output of last person
+    let keyIdx=0, maxChange=0;
+    for(let i=0;i<nTotal;i++){
+      let flipped=[...solution]; flipped[i]^=1;
+      let changed=0;
+      for(let j=i+1;j<nTotal;j++){
+        let w=witnesses[j];
+        if(w.gate==='FIXED') continue;
+        let ti=names.indexOf(w.targets[0]);
+        let orig=w.gate==='NOT'?GATE_FN.NOT(solution[ti]):GATE_FN[w.gate](solution[ti],solution[names.indexOf(w.targets[1])]);
+        let flip=w.gate==='NOT'?GATE_FN.NOT(flipped[ti]):GATE_FN[w.gate](flipped[ti],flipped[names.indexOf(w.targets[1])]);
+        if(orig!==flip) changed++;
+      }
+      if(changed>maxChange){maxChange=changed;keyIdx=i;}
+    }
+    qAnswer=names[keyIdx];
+    qType='key';
+  } else {
+    // "How many valid truth assignments exist?"
+    qType='count';
+    // Since we built it acyclically, solution is unique (count=1)
+    // For interest, sometimes allow 2 solutions by making last witness ambiguous
+    qAnswer=1;
+  }
+
+  return {diff, names, witnesses, solution, qType, qAnswer, marks:Array(nTotal).fill(-1)};
+}
+
+// ─── Evaluate marks for consistency ──────────────
+function evaluateMarks(witnesses, names, marks) {
+  let log = [];
+  let consistent = true;
+  for(let i=0;i<witnesses.length;i++){
+    if(marks[i]===-1) continue;
+    const w = witnesses[i];
+    if(w.gate==='FIXED'){
+      const ok = marks[i]===w.val;
+      log.push({text:`${w.name}（固定）: 標記「${marks[i]?'真話':'謊言'}」${ok?'✓':'✗ 與陳述矛盾'}`, ok});
+      if(!ok) consistent=false;
+    } else {
+      const t1i = names.indexOf(w.targets[0]);
+      const t2i = w.targets[1]?names.indexOf(w.targets[1]):-1;
+      if(marks[t1i]===-1||(t2i!==-1&&marks[t2i]===-1)){
+        log.push({text:`${w.name}: 依賴的證人尚未標記，暫無法驗證`, ok:null});
+        continue;
+      }
+      let expected;
+      if(w.gate==='NOT') expected=GATE_FN.NOT(marks[t1i]);
+      else expected=GATE_FN[w.gate](marks[t1i],marks[t2i]);
+      const ok=marks[i]===expected;
+      log.push({text:`${w.name}: 依 ${w.targets.join('+')} → 應為「${expected?'真話':'謊言'}」，標記「${marks[i]?'真話':'謊言'}」${ok?'✓':'✗ 矛盾！'}`, ok});
+      if(!ok) consistent=false;
+    }
+  }
+  return {log, consistent};
+}
+
+// ─── Render ──────────────────────────────────────
+function render() {
+  const {witnesses, names, solution, qType, qAnswer, marks, diff} = state;
+
+  // Witnesses
+  const wEl = document.getElementById('witnesses');
+  wEl.innerHTML = witnesses.map((w,i)=>{
+    const m = marks[i];
+    const cls = m===1?'truth':m===0?'lie':'unknown';
+    const dotCls = cls;
+    return `<div class="witness-card${state.selectedW===i?' selected':''}" onclick="selectW(${i})">
+      <div class="witness-header">
+        <div class="witness-avatar ${cls}">${w.name[0]}</div>
+        <div>
+          <div class="witness-name">${w.name}</div>
+          <div class="witness-type">${w.gate==='FIXED'?'固定證人':'依賴型證人'}</div>
+        </div>
+        <div class="status-dot ${dotCls}"></div>
+      </div>
+      <div class="witness-stmt">${stmtHTML(w.gate,w.targets,w.val)}</div>
+    </div>`;
+  }).join('');
+
+  // Question
+  let qText='', qBadge='';
+  if(qType==='who'){
+    qText='請問：哪些證人今日說謊？請逐一標記後提交裁決。';
+    qBadge='<span class="q-type-badge qt-who">找出謊言者</span>';
+  } else if(qType==='key'){
+    qText=`請問：若改變其中一人的陳述可影響最多人，此人是誰？`;
+    qBadge='<span class="q-type-badge qt-key">找出關鍵證人</span>';
+  } else {
+    qText='請問：這群證人的陳述，共有幾種合法的「真相組合」？';
+    qBadge='<span class="q-type-badge qt-count">計算合法解數</span>';
+  }
+  document.getElementById('q-text').innerHTML=qText;
+  document.getElementById('q-badge').innerHTML=qBadge;
+
+  // Difficulty
+  const stars=['●○○○','●●○○','●●●○','●●●●'][diff];
+  document.getElementById('lv-diff').textContent=stars;
+  document.getElementById('lv-num').textContent=state.level;
+  document.getElementById('lv-solved').textContent=state.solved;
+
+  // Toggles
+  const tog = document.getElementById('toggles');
+  tog.innerHTML = witnesses.map((w,i)=>{
+    const m=marks[i];
+    const {log} = evaluateMarks(witnesses,names,marks);
+    const entry = log.find(l=>l.text.startsWith(w.name));
+    const conflict = entry&&entry.ok===false;
+    return `<div class="toggle-row">
+      <span class="toggle-name">${w.name}</span>
+      <div class="toggle-btn">
+        <button class="t-btn truth-btn${m===1?' active':''}" onclick="setMark(${i},1)">真</button>
+        <button class="t-btn lie-btn${m===0?' active':''}" onclick="setMark(${i},0)">謊</button>
+        <button class="t-btn clear-btn${m===-1?' active':''}" onclick="setMark(${i},-1)">？</button>
+      </div>
+      ${conflict?'<span class="conflict-tag">矛盾!</span>':''}
+    </div>`;
+  }).join('');
+
+  // Answer section
+  const as = document.getElementById('answer-section');
+  if(qType==='who'){
+    as.innerHTML=`<button class="submit-btn" onclick="submitWho()">⚖ 提交裁決</button>`;
+  } else if(qType==='key'){
+    as.innerHTML=`
+      <select class="answer-input" id="key-select">
+        <option value="">— 選擇關鍵證人 —</option>
+        ${names.map(n=>`<option value="${n}">${n}</option>`).join('')}
+      </select>
+      <button class="submit-btn" onclick="submitKey()">⚖ 提交裁決</button>`;
+  } else {
+    as.innerHTML=`
+      <input class="answer-input" type="number" id="count-input" min="0" placeholder="輸入合法解的數量…">
+      <button class="submit-btn" onclick="submitCount()">⚖ 提交裁決</button>`;
+  }
+
+  // Deduction log
+  const {log} = evaluateMarks(witnesses,names,marks);
+  const dl = document.getElementById('deduct-log');
+  if(log.length===0){
+    dl.innerHTML=`<div class="deduct-entry">尚無標記，開始標記證人後自動驗證一致性…</div>`;
+  } else {
+    dl.innerHTML=log.map(l=>`<div class="deduct-entry ${l.ok===true?'ok':l.ok===false?'bad':''}">${l.text}</div>`).join('');
+  }
+}
+
+function selectW(i){ state.selectedW=i; render(); }
+
+function setMark(i,v){
+  state.marks[i]=v;
+  render();
+}
+
+function resetMarks(){
+  state.marks=Array(state.witnesses.length).fill(-1);
+  document.getElementById('ctrl-msg').innerHTML='';
+  render();
+}
+
+// ─── Submit handlers ─────────────────────────────
+function submitWho(){
+  const {witnesses,names,solution,marks} = state;
+  // Check all marked
+  if(marks.includes(-1)){
+    showMsg('ctrl-msg','info','請先標記所有證人的真話/謊言');return;
+  }
+  // Check consistency first
+  const {consistent} = evaluateMarks(witnesses,names,marks);
+  if(!consistent){
+    showMsg('ctrl-msg','err','標記存在矛盾，請重新推理後再提交');return;
+  }
+  // Check correctness
+  const correct = marks.every((m,i)=>m===solution[i]);
+  if(correct){ winLevel(); }
+  else { showMsg('ctrl-msg','err','裁決有誤，仍有推理錯誤，繼續審查'); }
+}
+
+function submitKey(){
+  const sel = document.getElementById('key-select').value;
+  if(!sel){showMsg('ctrl-msg','info','請選擇一位證人');return;}
+  if(sel===state.qAnswer){ winLevel(); }
+  else { showMsg('ctrl-msg','err',`推理有誤，${sel} 並非關鍵證人`); }
+}
+
+function submitCount(){
+  const v = parseInt(document.getElementById('count-input').value);
+  if(isNaN(v)){showMsg('ctrl-msg','info','請輸入數字');return;}
+  if(v===state.qAnswer){ winLevel(); }
+  else { showMsg('ctrl-msg','err',`答案有誤，合法解數量並非 ${v}`); }
+}
+
+function winLevel(){
+  state.solved++;
+  document.getElementById('lv-solved').textContent=state.solved;
+  const sub = `第 ${state.level} 關 — 難度 ${'●'.repeat(state.diff+1)}${'○'.repeat(3-state.diff)}<br>累計解決案件：${state.solved} 件`;
+  document.getElementById('win-sub').innerHTML=sub;
+  document.getElementById('win').classList.add('show');
+}
+
+function nextLevel(){
+  document.getElementById('win').classList.remove('show');
+  document.getElementById('ctrl-msg').innerHTML='';
+  state.level++;
+  const gen = generateLevel(state.level);
+  state.witnesses=gen.witnesses;
+  state.solution=gen.solution;
+  state.names=gen.names;
+  state.qType=gen.qType;
+  state.qAnswer=gen.qAnswer;
+  state.diff=gen.diff;
+  state.marks=gen.marks;
+  state.selectedW=-1;
+  render();
+}
+
+function showMsg(id,type,text){
+  document.getElementById(id).innerHTML=`<div class="msg ${type}">${text}</div>`;
+}
+
+// ─── Boot ────────────────────────────────────────
+state.level=0;state.solved=0;
+nextLevel();
+</script>
+</body>
+</html>
