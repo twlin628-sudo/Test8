@@ -187,8 +187,8 @@ function stmtHTML(gate, targets, selfVal) {
     case 'NAND': return `「若 <b class="kw-and">${t1} 和 ${t2} 都說真話</b>，我反而說謊。」`;
     case 'NOR':  return `「只有 <b class="kw-or">${t1} 與 ${t2} 都說謊</b>，我才說真話。」`;
     case 'FIXED':return selfVal===1
-      ? `「<b class="kw-fixed">我今日必說真話。</b>」`
-      : `「<b class="kw-fixed">我今日一律沉默（說謊）。</b>」`;
+      ? `「<b class="kw-fixed">我今日所言，句句屬實。</b>」`
+      : `「<b class="kw-fixed">我今日無話可說。</b>」`;
   }
 }
 
